@@ -1,0 +1,5 @@
+# Sanitized example — five-minute poller.
+# Keep backups of this file OUT of the cron directory: a stray copy there
+# is still executed (see docs/lessons-learned.md).
+
+*/5 * * * * <poller-user> /usr/bin/php /usr/share/cacti/poller.php >/dev/null 2>&1

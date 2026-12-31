@@ -1,0 +1,35 @@
+# Sanitized examples — nightly encrypted backup and certificate renewal.
+# The backup script itself is part of the backup scope (see
+# docs/backup-restore.md). Secrets are read from root-only files, never
+# written into units.
+
+# --- monitoring-backup.timer ---
+[Unit]
+Description=Nightly encrypted monitoring backup
+
+[Timer]
+OnCalendar=*-*-* 02:15:00
+Persistent=yes
+Unit=monitoring-backup.service
+
+[Install]
+WantedBy=timers.target
+
+# --- monitoring-backup.service ---
+[Unit]
+Description=Encrypted snapshot of database, RRD history, and configuration
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/monitoring-backup
+# Repository password comes from a root-only file (mode 600) read by the
+# script; it is never placed in the unit or the environment of other users.
+
+# --- certificate renewal ---
+# Let's Encrypt (DNS-01): the packaged certbot timer, with a deploy hook
+# that reloads Nginx only after a successful renewal.
+#   certbot-renew.timer        (daily)
+# Overlay certificate: a monthly timer re-issues the overlay certificate
+# and reloads Nginx, anchored well before expiry.
+#   overlay-cert-renew.timer   (monthly, Persistent=yes)

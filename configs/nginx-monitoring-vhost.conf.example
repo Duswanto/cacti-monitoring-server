@@ -1,0 +1,43 @@
+# Sanitized example — replace names and certificate paths before use.
+# Canonical HTTPS vhost, reachable from the LAN and the private overlay only
+# (enforced by the firewall, see firewalld-zones.md).
+
+server {
+    listen 443 ssl;
+    server_name monitoring.example.invalid;
+
+    ssl_certificate     /etc/letsencrypt/live/monitoring.example.invalid/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/monitoring.example.invalid/privkey.pem;
+
+    server_tokens off;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    root /usr/share/cacti;
+    index index.php;
+
+    # Map definitions and rendered output are a network diagram.
+    # The UI serves map images through a permission-checked endpoint.
+    location ^~ /cacti/plugins/weathermap/configs/ { deny all; return 403; }
+    location ^~ /cacti/plugins/weathermap/output/  { deny all; return 403; }
+
+    # Backups never live under the web root; deny defensively anyway.
+    location ^~ /backups/ { deny all; return 403; }
+
+    location /cacti/ {
+        try_files $uri $uri/ =404;
+    }
+
+    location ~ \.php$ {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_param PHP_VALUE "expose_php=Off";
+        fastcgi_pass unix:/run/php-fpm/www.sock;
+    }
+}
+
+# Legacy HTTP port: redirect only, no content.
+server {
+    listen <legacy-port>;
+    server_name monitoring.example.invalid;
+    return 301 https://monitoring.example.invalid$request_uri;
+}
